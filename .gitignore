@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.github
+.idea
+
+# Local secrets for manual runs.
+local-config.json
+.env

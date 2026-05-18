@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>步数提交台</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">MiMotion</p>
+          <h1>步数提交台</h1>
+        </div>
+        <div class="today" id="todayLabel"></div>
+      </header>
+
+      <section class="workspace">
+        <form class="panel form-panel" id="submitForm">
+          <div class="panel-head">
+            <h2>账号提交</h2>
+            <span class="status-pill" id="healthState">本地</span>
+          </div>
+
+          <label class="field">
+            <span>账号</span>
+            <input id="userInput" name="user" type="text" autocomplete="username" placeholder="手机号或邮箱" required>
+          </label>
+
+          <label class="field">
+            <span>密码</span>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Zepp Life 密码" required>
+          </label>
+
+          <label class="field">
+            <span>步数</span>
+            <input id="stepInput" name="step" type="number" min="1" max="98800" step="1" value="12000" required>
+          </label>
+
+          <div class="quick-grid" aria-label="快捷步数">
+            <button type="button" data-step="8000">8000</button>
+            <button type="button" data-step="12000">12000</button>
+            <button type="button" data-step="18888">18888</button>
+            <button type="button" data-step="30000">30000</button>
+          </div>
+
+          <button class="primary-btn" id="submitBtn" type="submit">提交步数</button>
+        </form>
+
+        <section class="panel simulator-panel">
+          <div class="panel-head">
+            <h2>模拟走路</h2>
+            <span class="status-pill" id="simState">停止</span>
+          </div>
+
+          <div class="meter">
+            <div>
+              <span class="meter-label">当前</span>
+              <strong id="currentSteps">0</strong>
+            </div>
+            <div>
+              <span class="meter-label">目标</span>
+              <strong id="targetSteps">12000</strong>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="walkCanvas" width="720" height="260" aria-label="步行模拟曲线"></canvas>
+          </div>
+
+          <div class="control-grid">
+            <label class="field compact">
+              <span>起始</span>
+              <input id="startInput" type="number" min="0" max="98800" step="1" value="0">
+            </label>
+
+            <label class="range-field">
+              <span class="label-with-help">
+                配速 <output id="paceValue">110</output>
+                <button class="help-tip" type="button" aria-label="配速说明" data-tip="每分钟模拟增加的步数。默认 110 接近成年男性普通步行节奏。">?</button>
+              </span>
+              <input id="paceInput" type="range" min="60" max="180" step="5" value="110">
+            </label>
+
+            <label class="range-field">
+              <span class="label-with-help">
+                倍速 <output id="speedValue">1</output>x
+                <button class="help-tip" type="button" aria-label="倍速说明" data-tip="把配速按倍数加速。默认 1x 表示按真实时间模拟。">?</button>
+              </span>
+              <input id="speedInput" type="range" min="1" max="80" step="1" value="1">
+            </label>
+
+            <label class="check-row">
+              <input id="autoSubmitInput" type="checkbox">
+              <span>分段提交</span>
+            </label>
+
+            <div class="info-field">
+              <span class="label-with-help">
+                提交间隔
+                <button class="help-tip" type="button" aria-label="提交间隔说明" data-tip="开启分段提交后，每次提交成功都会重新随机下一次提交时间，范围 5 到 15 分钟。">?</button>
+              </span>
+              <strong>5-15 分钟随机</strong>
+            </div>
+
+            <label class="range-field">
+              <span class="label-with-help">
+                最小增量 <output id="deltaValue">100</output>
+                <button class="help-tip" type="button" aria-label="最小增量说明" data-tip="距离上次成功提交至少增加多少步才允许再次提交，避免频繁提交重复或很小的步数。">?</button>
+              </span>
+              <input id="deltaInput" type="range" min="100" max="1200" step="50" value="100">
+            </label>
+          </div>
+
+          <div class="sim-actions">
+            <button class="icon-btn" id="startBtn" type="button" title="开始" aria-label="开始">▶</button>
+            <button class="icon-btn" id="pauseBtn" type="button" title="暂停" aria-label="暂停">Ⅱ</button>
+            <button class="icon-btn" id="resetBtn" type="button" title="重置" aria-label="重置">↺</button>
+            <button class="secondary-btn" id="useCurrentBtn" type="button">使用当前步数</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="result-panel" id="resultPanel" aria-live="polite">
+        <div class="result-title">提交结果</div>
+        <pre id="resultText">等待操作</pre>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

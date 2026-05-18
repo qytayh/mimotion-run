@@ -8,6 +8,92 @@
 
 > 小米运动自动刷步数
 
+## 本地网页使用
+
+```bash
+./run-web.sh
+```
+
+启动后打开 `http://127.0.0.1:8000`，在页面输入 Zepp Life / 小米运动账号、密码和步数即可提交。
+
+页面里的“模拟走路”会按配速和倍速逐步增加当前步数；勾选“分段提交”后，会每隔 5-15 分钟随机提交当前累计步数，达到目标时再补一次最终步数。
+
+模拟走路参数：
+
+- 配速：每分钟模拟增加的步数，默认 110，接近成年男性普通步行节奏。
+- 倍速：把配速按倍数加速，默认 1x，表示按真实时间模拟。
+- 提交间隔：每次提交成功后重新随机下一次提交时间，范围 5-15 分钟。
+- 最小增量：距离上次成功提交至少增加多少步才允许再次提交，默认 100 步。
+
+## Docker 部署
+
+服务器需要先安装 Docker 和 Docker Compose。进入项目目录后执行：
+
+```bash
+cp .env.example .env
+```
+
+编辑 `.env`，把域名改成你的实际域名：
+
+```env
+ALLOWED_HOSTS=steps.example.com
+```
+
+然后启动：
+
+```bash
+docker compose up -d --build
+```
+
+容器端口只绑定到服务器本机 `127.0.0.1:58427`，公网不能直接通过 `服务器IP:58427` 访问。需要配置域名反向代理到本机端口后访问：
+
+```text
+https://你的域名
+```
+
+常用命令：
+
+```bash
+docker compose logs -f
+docker compose ps
+docker compose restart
+docker compose down
+```
+
+如果要改本机反代端口，例如宿主机用 `28000`，修改 `docker-compose.yml`：
+
+```yaml
+ports:
+  - "127.0.0.1:28000:8000"
+```
+
+Nginx 示例：
+
+```nginx
+server {
+    listen 80;
+    server_name steps.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:58427;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Caddy 示例：
+
+```caddyfile
+steps.example.com {
+    reverse_proxy 127.0.0.1:58427
+}
+```
+
+云厂商安全组不需要放行 `58427`，只放行域名入口用的 `80/443`。生产环境建议启用 HTTPS，因为页面会提交账号和密码。
+
 ## Github Actions 部署指南
 
 ### 一、Fork 此仓库

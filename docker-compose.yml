@@ -1,0 +1,9 @@
+services:
+  mimotion-web:
+    build: .
+    container_name: mimotion-web
+    restart: unless-stopped
+    environment:
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
+    ports:
+      - "127.0.0.1:58427:8000"

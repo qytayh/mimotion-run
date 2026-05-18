@@ -1,5 +1,6 @@
 # -*- coding: utf8 -*-
 import requests, time, datetime, re, sys, os, json, random, math, traceback
+from urllib.parse import quote
 global skey,sckey,base_url,req_url,corpid,corpsecret,agentid,touser,toparty,totag,open_get_weather,area,qweather
 
 class MiMotion():
@@ -128,7 +129,7 @@ class MiMotion():
             third_name = "huami_phone"
         """返回 (login_token, user_id, app_token) 任意一步失败返回 (0, 0, msg)"""
         # ---------- 阶段 1：拿 code ----------
-        url1 = f"https://api-user.zepp.com/registrations/{user}/tokens"   # 去空格
+        url1 = f"https://api-user.zepp.com/registrations/{quote(user, safe='')}/tokens"   # 去空格
         headers = {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
             "User-Agent": "MiFit/6.12.0 (MCE16; Android 16; Density/1.5)",
@@ -147,10 +148,24 @@ class MiMotion():
 
         try:
             r1 = requests.post(url1, data=data1, headers=headers, timeout=10, allow_redirects=False)
+            try:
+                r1_json = r1.json()
+            except Exception:
+                r1_json = {}
             if r1.status_code != 200:
                 print(f"[登录阶段1] 状态码={r1.status_code} 响应={r1.text}")
                 return 0, 0, 0
-            code = r1.json()["access"]
+            code = r1_json.get("access")
+            if not code:
+                print(f"[登录阶段1] 未获取 access，响应={r1.text}")
+                if r1_json.get("error") == 401:
+                    attempts = r1_json.get("attempts")
+                    max_attempts = r1_json.get("maxAttempts")
+                    if attempts is not None and max_attempts is not None:
+                        print(f"[登录阶段1] 账号或密码校验失败，当前尝试次数 {attempts}/{max_attempts}")
+                    else:
+                        print("[登录阶段1] 账号或密码校验失败")
+                return 0, 0, 0
         except Exception as e:
             print("[登录阶段1] 异常:", e)
             try:
@@ -225,38 +240,48 @@ class MiMotion():
 
     def main(self):
         import time, random, math, traceback, requests, re
-    
-        # ---------- 1. 获取步数比例 ----------
-        try:
-            user = str(self.check_item.get("user"))
-            password = str(self.check_item.get("password"))
-            hea = {'User-Agent': 'Mozilla/5.0'}
-            url = 'https://apps.game.qq.com/CommArticle/app/reg/gdate.php'  # 去空格
-            r = requests.get(url, headers=hea, timeout=10)
-            if r.status_code != 200:
-                print(f'[步数比例] 状态码={r.status_code} 响应={r.text}')
-                hour = 12  # 给个默认值
-            else:
-                reg = re.search(r'\d{4}-\d{2}-\d{2} (\d{2}):\d{2}:\d{2}', r.text)
-                hour = int(reg.group(1)) if reg else 12
-            min_ratio = int(hour) / 22
-            max_ratio = int(hour) / 21
-            step_ratio = random.uniform(min_ratio, max_ratio)
-        except Exception as e:
-            print('[步数比例] 异常:', e)
-            step_ratio = random.uniform(0.5, 0.9)
-    
-        # ---------- 2. 计算步数范围 ----------
-        try:
-            min_step = math.ceil(int(self.check_item.get("min_step", 10000)) * step_ratio)
-            max_step = math.ceil(int(self.check_item.get("max_step", 19999)) * step_ratio)
-            if min_step > max_step:
-                min_step, max_step = max_step, min_step
-        except Exception as e:
-            print(f'步数范围初始化失败: {e}，使用默认值')
-            min_step, max_step = 10000, 19999
-    
-        step = str(random.randint(min_step, max_step))
+
+        user = str(self.check_item.get("user", "")).strip()
+        password = str(self.check_item.get("password", ""))
+        fixed_step = self.check_item.get("step")
+
+        if fixed_step not in (None, ""):
+            try:
+                step = str(int(fixed_step))
+            except Exception:
+                msg = f"帐号信息: {user[:4]}****{user[-4:]}\n修改信息: 步数格式错误\n"
+                print(msg)
+                return msg
+        else:
+            # ---------- 1. 获取步数比例 ----------
+            try:
+                hea = {'User-Agent': 'Mozilla/5.0'}
+                url = 'https://apps.game.qq.com/CommArticle/app/reg/gdate.php'  # 去空格
+                r = requests.get(url, headers=hea, timeout=10)
+                if r.status_code != 200:
+                    print(f'[步数比例] 状态码={r.status_code} 响应={r.text}')
+                    hour = 12  # 给个默认值
+                else:
+                    reg = re.search(r'\d{4}-\d{2}-\d{2} (\d{2}):\d{2}:\d{2}', r.text)
+                    hour = int(reg.group(1)) if reg else 12
+                min_ratio = int(hour) / 22
+                max_ratio = int(hour) / 21
+                step_ratio = random.uniform(min_ratio, max_ratio)
+            except Exception as e:
+                print('[步数比例] 异常:', e)
+                step_ratio = random.uniform(0.5, 0.9)
+
+            # ---------- 2. 计算步数范围 ----------
+            try:
+                min_step = math.ceil(int(self.check_item.get("min_step", 10000)) * step_ratio)
+                max_step = math.ceil(int(self.check_item.get("max_step", 19999)) * step_ratio)
+                if min_step > max_step:
+                    min_step, max_step = max_step, min_step
+            except Exception as e:
+                print(f'步数范围初始化失败: {e}，使用默认值')
+                min_step, max_step = 10000, 19999
+
+            step = str(random.randint(min_step, max_step))
     
         # ---------- 3. 登录 ----------
         login_token, userid, app_token = self.login(user, password)
